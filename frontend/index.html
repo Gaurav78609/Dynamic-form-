@@ -1,0 +1,193 @@
+
+<!DOCTYPE html>
+<html>
+
+<head>
+<title>Form Builder</title>
+<link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+<div class="container">
+
+<h2>Create Form</h2>
+
+<input id="title" placeholder="Form Title">
+
+<input id="label" placeholder="Field Label">
+
+<select id="type">
+<option value="text">Text</option>
+<option value="radio">Radio</option>
+<option value="checkbox">Checkbox</option>
+<option value="dropdown">Dropdown</option>
+</select>
+
+<input id="options" placeholder="Options (comma separated)">
+
+<button onclick="addField()">Add Field</button>
+
+<h3>Fields</h3>
+<ul id="fields"></ul>
+
+<button onclick="saveForm()">Save Form</button>
+
+<hr>
+
+<h3>Existing Forms</h3>
+<ul id="formList"></ul>
+
+</div>
+
+<script>
+
+let fields = [];
+
+function addField(){
+
+const label = document.getElementById("label").value;
+const type = document.getElementById("type").value;
+let options = document.getElementById("options").value;
+
+if(options){
+options = options.split(",");
+}else{
+options = [];
+}
+
+fields.push({label,type,options});
+
+const li = document.createElement("li");
+li.innerText = label + " (" + type + ")";
+
+document.getElementById("fields").appendChild(li);
+
+document.getElementById("label").value="";
+document.getElementById("options").value="";
+}
+
+async function saveForm(){
+
+const title = document.getElementById("title").value;
+
+if(!title){
+alert("Enter form title");
+return;
+}
+
+if(fields.length === 0){
+alert("Add at least one field");
+return;
+}
+
+await fetch("http://localhost:5000/api/create-form",{
+method:"POST",
+headers:{
+"Content-Type":"application/json"
+},
+body:JSON.stringify({title,fields})
+});
+
+alert("Form Saved!");
+
+fields=[];
+document.getElementById("fields").innerHTML="";
+document.getElementById("title").value="";
+
+loadForms();
+
+}
+
+async function loadForms(){
+
+const res = await fetch("http://localhost:5000/api/forms");
+const forms = await res.json();
+
+const list = document.getElementById("formList");
+
+list.innerHTML="";
+
+forms.forEach(f => {
+
+const li = document.createElement("li");
+
+li.innerHTML = `
+<b>${f.title}</b>
+<br>
+
+<button onclick="openForm('${f._id}')">Fill Form</button>
+
+<button onclick="viewResponses('${f._id}')">View Responses</button>
+
+<button onclick="editForm('${f._id}','${f.title}')">Edit</button>
+
+<button onclick="deleteForm('${f._id}')">Delete</button>
+
+<hr>
+`;
+
+list.appendChild(li);
+
+});
+
+}
+
+function openForm(id){
+window.location.href = "./fill-form.html?id=" + id;
+}
+
+function viewResponses(id){
+window.location.href = "./responses.html?id=" + id;
+}
+
+async function deleteForm(id){
+
+const confirmDelete = confirm("Delete this form?");
+
+if(!confirmDelete) return;
+
+await fetch(`http://localhost:5000/api/forms/${id}`,{
+method:"DELETE"
+});
+
+alert("Form deleted");
+
+loadForms();
+
+}
+
+async function editForm(id,currentTitle){
+
+const newTitle = prompt("Enter new title", currentTitle);
+
+if(!newTitle) return;
+
+await fetch(`http://localhost:5000/api/forms/${id}`,{
+
+method:"PUT",
+
+headers:{
+"Content-Type":"application/json"
+},
+
+body:JSON.stringify({
+title:newTitle
+})
+
+});
+
+alert("Form updated");
+
+loadForms();
+
+}
+
+loadForms();
+
+</script>
+
+</body>
+
+</html>
+

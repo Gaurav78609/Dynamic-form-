@@ -1,0 +1,73 @@
+
+<!DOCTYPE html>
+<html>
+
+<head>
+<title>Form Responses</title>
+<link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+<div class="container">
+
+<h2>Form Responses</h2>
+
+<table border="1">
+<thead>
+<tr>
+<th>Form ID</th>
+<th>Answers</th>
+</tr>
+</thead>
+
+<tbody id="responseTable"></tbody>
+</table>
+
+</div>
+
+<script>
+
+const formId = new URLSearchParams(window.location.search).get("id");
+
+async function loadResponses(){
+
+const res = await fetch("http://localhost:5000/api/responses");
+const data = await res.json();
+
+const table = document.getElementById("responseTable");
+
+table.innerHTML = "";
+
+data.forEach(r => {
+
+if(String(r.formId) === String(formId)){
+
+const row = document.createElement("tr");
+
+let answersHTML = "";
+
+for(let key in r.answers){
+answersHTML += `<b>${key}</b>: ${r.answers[key]}<br>`;
+}
+
+row.innerHTML = `
+<td>${r.formId}</td>
+<td>${answersHTML}</td>
+`;
+
+table.appendChild(row);
+
+}
+
+});
+
+}
+
+loadResponses();
+
+</script>
+
+</body>
+
+</html>
